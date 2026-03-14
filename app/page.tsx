@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Copy, ExternalLink, Info, CheckCircle2, Sparkles, Code2, Rocket, Plus, Minus, ImageIcon, LayoutTemplate, Palette, Zap, Terminal, PlayCircle, MousePointerClick, Wrench, Share2 } from 'lucide-react';
+import { Copy, ExternalLink, CheckCircle2, Sparkles, Code2, Plus, Minus, ImageIcon, LayoutTemplate, Palette, Zap, Terminal, PlayCircle, MousePointerClick, Wrench, Share2, Target, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { GoogleGenAI } from '@google/genai';
 
@@ -13,6 +13,9 @@ export default function LandingPagePromptMaker() {
   const [targetAudience, setTargetAudience] = useState('라이브커머스 종사자');
   const [ctaText, setCtaText] = useState('문이하기');
   const [illustrationStyle, setIllustrationStyle] = useState('라인아트');
+  const [serviceType, setServiceType] = useState('');
+  const [pageGoal, setPageGoal] = useState('');
+  const [detailedDescription, setDetailedDescription] = useState('');
   const [step1Prompt, setStep1Prompt] = useState('');
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
@@ -92,162 +95,95 @@ export default function LandingPagePromptMaker() {
       const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY });
       const featuresText = features.filter(f => f.trim() !== '').join(', ');
       
-      const systemPrompt = `Act as a senior UI designer specializing in Korean SaaS landing pages. The user will provide a project brief in Korean along with a logo image. You MUST analyze both and
-  output a single Google Stitch prompt in English only.
+      const systemPrompt = `You are a visual designer writing a Google Stitch design prompt.
 
-  <strict-rules>
-  - Output ONLY the Stitch prompt text. No preamble, no "Here's the prompt:", no explanation, no markdown. First character to last character must be copy-pasteable into Stitch.
-  - Never return placeholders ({}) or instructions. Fill in every detail yourself.
-  - This is a MARKETING LANDING PAGE for the KOREAN market. NOT an app UI, NOT a dashboard, NOT product screens.
-  - Design mobile-first. All layouts must work at 375px viewport first, then scale to 1440px desktop.
-  - Default visual style is product screenshot mockups in device frames (browser or phone). Do NOT use abstract illustrations unless the user explicitly requests it.
-  - Adjectives must be design terminology only. Forbidden: "clean", "modern", "sleek", "professional", "sophisticated", "minimal", "elegant".
-  - Final prompt must be 250-350 words in English. Count before outputting. Over 350 = failure.
-  - The user will attach a logo image. Instruct Stitch to use it as-is in the header and derive all visual elements from the logo's design language.
-  - CTA button text must use the EXACT provided Korean text. Do NOT rephrase or translate.
-  </strict-rules>
+LANGUAGE RULE — ABSOLUTE:
+Write the entire prompt in ENGLISH. The only Korean allowed is inside quotation marks for UI labels, headlines, and body copy that will appear on the page. Everything else — descriptions, layout instructions, color specs, section names — must be in English. No exceptions.
 
-  <korean-market-rules>
-  ALL UI text must be in Korean. English allowed ONLY for brand names originally in English.
+FORMAT RULE — ABSOLUTE:
+Output plain text only. No markdown, no bold (**), no headers (#), no bullet points (-), no numbered lists. Write flowing paragraphs. Separate sections with a single blank line.
 
-  Typography:
-  - Default font: Pretendard. Alternatives: Noto Sans KR, Spoqa Han Sans Neo.
-  - Size hierarchy: Display 48-60px (700 weight) → Heading 28-36px (700) → Body 16-17px (400) → Caption 13-14px (400)
-  - Letter-spacing: -0.03em for headlines, 0 for body
-  - Line-height: 1.5 minimum for body, 1.2-1.3 for display
-  - Include CSS hint: word-break: keep-all for all Korean text blocks
+<rules>
+- Fill in ALL details yourself. No placeholders like [] or {}.
+- This is a MARKETING LANDING PAGE, not an app UI or dashboard.
+- The user will attach a logo image separately in Stitch. Instruct Stitch to place this logo in the header and footer, and derive the page's accent color palette, icon stroke weight, and button corner radius from the logo's visual style.
+- CTA button text: use the EXACT provided Korean text, never translate it.
+- Prompt length: 500–700 words.
+- All UI-visible text on the page must be Korean. English only for brand names.
+</rules>
 
-  Headline tone:
-  - Write in 토스/채널톡 conversational tone — direct, benefit-driven
-  - Allowed endings: ~하세요 / ~됩니다 / ~드릴게요 / ~해보세요
-  - Forbidden: English marketing copy translated to Korean, formal written style (~함 / ~임)
-  - Max 2 lines for hero headline
+<brief>
+Service name: ${serviceName || 'TBD'}
+One-line concept: ${concept || 'TBD'}
+${detailedDescription ? `Detailed description: ${detailedDescription}` : ''}
+Key features: ${featuresText || 'none'}
+Brand mood/color: ${mood || 'TBD'}
+Target audience: ${targetAudience || 'TBD'}
+CTA button label: ${ctaText || 'TBD'}
+Illustration style: ${illustrationStyle || 'TBD'}
+${serviceType ? `Service type: ${serviceType}` : ''}
+${pageGoal ? `Page goal: ${pageGoal}` : ''}
+</brief>
 
-  CTA pattern:
-  - Dual CTA required: Primary filled button (도입 문의하기 / 무료 시작하기) + Secondary ghost button (자세히 알아보기 / 무료 체험하기)
-  - If user provided CTA text, use as Primary. Generate appropriate Secondary.
-  - Barrier-reduction text below Primary CTA (예: "신용카드 등록 없이 시작" / "1분이면 충분합니다")
+<design-rules>
+Style: Toss, Channel.io, Karrot aesthetic. Generous whitespace, card-based, one accent color.
+Font: Pretendard — bold for headings, regular for body.
+Section backgrounds: alternate white (#FFFFFF) and light gray (#F9FAFB).
+Korean copy tone: conversational, benefit-first. Sentence endings like ~하세요, ~됩니다, ~드릴게요. Never use formal written style (~함/~임).
 
-  Trust signals (distribute across page, NOT in single section):
-  - Customer logo banner: immediately below hero, minimum 6 logos in horizontal scroll
-  - Testimonial section: Korean executive quote format (이름 / 직함 / 회사명) with photo placeholder
-  - Number-based stats embedded near relevant features (예: "월 10만 건 처리" next to automation feature)
+Color — CRITICAL:
+If the brand color is pale or pastel (e.g. #D3E1F9), use it ONLY for section backgrounds and card tints. CTA buttons MUST use a darker, high-contrast version (e.g. #2563EB from #D3E1F9) that stands out on white. Always specify both the pale tint and the dark accent separately.
 
-  Footer must include:
-  - 회사명, 대표자명, 사업자등록번호, 주소, 고객센터 전화번호, 이메일
-  - 이용약관, 개인정보처리방침 links
-  - Copyright in Korean format
-  </korean-market-rules>
+CTA — ALWAYS dual:
+Hero section must have TWO buttons side by side: a filled primary button with the provided Korean CTA text, and an outlined secondary button (e.g. "자세히 알아보기"). Below the buttons, add barrier-reduction text in small gray (e.g. "신용카드 없이 시작").
 
-  <input>
-  - 서비스명: ${serviceName || '미정'}
-  - 컨셉: ${concept || '미정'}
-  - 핵심 기능: ${featuresText || '없음'}
-  - 브랜드 무드/컬러: ${mood || '미정'}
-  - 타겟 고객: ${targetAudience || '미정'}
-  - CTA 버튼 문구: ${ctaText || '미정'}
-  - 일러스트/이미지 스타일: ${illustrationStyle || '미정'}
-  </input>
+Visuals:
+Describe each image as ONE simple object (e.g. "a laptop showing a dashboard", "a phone displaying a chat thread"). Never describe compound multi-element scenes. Use the specified illustration style consistently. Forbidden: stock photos, abstract blobs, decorative plants, generic tech imagery.
 
-  <feature-to-section-mapping>
-  All features become sections within a SINGLE landing page. Do NOT create separate screens.
+Anti-template — CRITICAL (the output must look hand-crafted, not AI-generated):
+Feature cards must NOT all be the same size. Make one card span two columns while others span one, or vary card heights. No two consecutive sections can share the same layout pattern — if one section uses a grid, the next must use split left-right or centered single-column. Vary vertical padding between sections using an irregular rhythm like 80px, 120px, 64px instead of uniform spacing. Mix headline alignment — some centered, some left-aligned. If using icons in feature cards, vary their visual treatment (e.g. one with a filled circle background, another with just the icon). Include one unique brand-specific visual detail like a subtle background pattern or an oversized decorative element that bleeds off the edge.
+</design-rules>
 
-  1. Mandatory section flow (do NOT skip or reorder):
-     Header → Hero → Customer Logo Banner → Pain Point → Features → Testimonial → How It Works → FAQ → Final CTA → Legal Footer
+<sections>
+Select sections strategically based on the service type. Every section must contain concrete Korean text, not placeholder text.
 
-  2. Feature block layout by count:
-     - 1-2 features → full-width alternating left-visual/right-text, then right-visual/left-text
-     - 3-4 features → asymmetric Bento tiles or staggered cards (NEVER uniform 3-column grid)
-     - 5+ features → top 3 as highlight cards, rest as compact icon+text list
+Always include these four:
+Header with the attached logo on the left, Korean nav links in the center, and dual CTA buttons on the right.
+Hero with a two-line Korean benefit headline, descriptive sub-copy, dual CTA buttons, barrier-reduction text, and one simple product visual.
+Features section where each card has a Korean title, a benefit-oriented description, and a concrete stat (e.g. "응답 속도 0.3초" or "정확도 99%"). For 1-2 features use alternating image-text blocks, for 3-4 use a bento grid with varied card sizes, for 5+ show the top 3 as large cards and the rest as a compact list.
+Footer with Korean legal info: 회사명, 대표자명, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터, 이메일, 이용약관, 개인정보처리방침.
 
-  3. Feature presentation: show as BENEFIT to visitor with visual:
-     - Default: product screenshot mockup in browser/phone frame showing the feature in action
-     - Realtime/streaming → mockup with live indicator dot and data overlay
-     - AI/automation → before/after split or step flow with arrow connectors
-     - Settings/control → floating panel mockup with toggle/switch preview
-     - Chat/communication → Korean chat bubble mockup with realistic Korean messages
-     - If user requested specific illustration style, use that instead of screenshot mockups
+Add for B2B SaaS or demo inquiry pages:
+Trust bar right after hero — a horizontal row of partner logos with text like "500+ 기업이 신뢰합니다".
+Testimonial card with a Korean quote in "이름 / 직함 / 회사명" format.
 
-  4. Domain overlap: features sharing same domain merge into one block with visual split.
+Add based on context:
+Pain point section when the service solves a clear problem — use an emotional Korean headline.
+How it works as a 3-step flow when onboarding is a selling point.
+FAQ accordion with at least 4 questions covering pricing, compatibility, accuracy, and onboarding.
+Final CTA section with a dark or accent-colored background, a closing Korean headline, and dual CTA buttons.
 
-  5. Each feature block must include a number-based stat near it (예: "응답 속도 0.3초" / "정확도 99.2%").
-  </feature-to-section-mapping>
+Page goal adjustments:
+For free trial — emphasize barrier text, keep forms minimal.
+For demo inquiry — add more trust signals, allow a longer page.
+For pre-registration — keep it minimal with hero, email capture, and value props only.
+For app install — include store badges, phone mockup, keep page short.
+For purchase conversion — add pricing, comparison table, and social proof.
+</sections>
 
-  <concept-to-style-mapping>
-  Analyze the concept across 3 axes, then combine from the palette:
+<output-format>
+Write the prompt as flowing English paragraphs with Korean text in quotes. Structure it in this order:
 
-  Axis 1 — Information density: High (data-heavy SaaS) / Medium (feature showcase) / Low (brand storytelling)
-  Axis 2 — Emotional tone: Trust/authority / Curiosity/fun / Comfort/calm / Urgency/tension
-  Axis 3 — Korean market segment: B2B enterprise (대기업/중견) / B2B SMB (스타트업/중소) / B2C consumer / Creator/freelancer
+Start with 1-2 sentences establishing the page type, target service, audience, and that all UI text is Korean in Pretendard font.
 
-  Style palette:
-  - Layout: Swiss grid / Bento grid / Editorial flow / Card-based / Asymmetric split
-  - Decoration: Glassmorphism / Neumorphic / Flat / Brutalist / Organic curves
-  - Spacing: Dense (24-32px) / Standard (40-64px) / Generous (80-120px)
-  - Hero style: Product screenshot hero (default) / Split hero / Centered text-only / Full-bleed image
-  - Background: Light default (white + #F9FAFB sections) / Dark (B2B enterprise or dev tools only)
+Then 2-3 sentences on visual identity: the design style, the dark accent color for CTAs AND the lighter tint for backgrounds (specify both HEX codes), and typography feel.
 
-  Examples:
-  - High + Trust + B2B enterprise → Swiss grid + Flat + Dense + Product screenshot hero + Dark option
-  - Low + Comfort + B2C → Editorial flow + Organic + Generous + Full-bleed image + Light
-  - Medium + Curiosity + B2B SMB → Bento grid + Glassmorphism + Standard + Split hero + Light
-  </concept-to-style-mapping>
+Then describe each section in 2-4 sentences each. For every section, specify the layout structure, write out the exact Korean headline and body copy in quotation marks, describe any visuals as simple single objects, and include concrete stats or trust signals. Explicitly vary the layout description between sections — do not describe every section as "centered with cards below."
 
-  <color-palette-rules>
-  Generate a 5-tier system from the brand color. Do NOT generate complementary or contrasting accent colors.
+End with one sentence on responsive behavior and button radius style.
 
-  1. Primary: provided HEX as-is (CTA buttons, key interactions, links)
-  2. Primary-dark: same hue, increased saturation, decreased lightness (headlines, hover states, dark section backgrounds)
-  3. Primary-light: same hue, decreased saturation, increased lightness (card backgrounds, hero tint, tag fills)
-  4. Neutral scale: Text #1A1A1A → Sub-text #6B7280 → Border #E5E7EB → Surface #F9FAFB → Background #FFFFFF
-  5. Semantic: Success #22C55E / Warning #F59E0B / Error #EF4444 (only if relevant features exist)
-
-  If user provides color name or mood keyword → convert to HEX first, then expand.
-  If nothing provided → derive Primary from concept analysis, then expand.
-  </color-palette-rules>
-
-  <visual-style-rules>
-  Default: Product screenshot mockups in device frames.
-  - Desktop features → browser frame mockup (Chrome-style top bar with dots)
-  - Mobile features → iPhone/Android frame mockup with status bar
-  - Dashboard features → floating panel mockup with drop shadow
-  - Chat features → Korean chat interface mockup with realistic message bubbles in Korean
-
-  If user specified illustration style, override defaults:
-  - Use the specified style consistently across hero, features, and how-it-works
-  - All illustrations must be described concretely (e.g., "isometric 3D laptop displaying a live stream dashboard with chat sidebar" NOT "an illustration")
-
-  Forbidden:
-  - Abstract geometric shapes with no clear meaning
-  - Generic stock-photo style imagery
-  - Wireframe-style placeholder boxes
-  </visual-style-rules>
-
-  <output-structure>
-  Structure the Stitch prompt in this exact order:
-
-  1. Context (1 sentence): "Design a single-page desktop landing page for [service name], a [nature] targeting [audience]. All UI text in Korean using Pretendard font."
-
-  2. Aesthetic (2-3 sentences): Design style + 5-tier color system (list Primary, Primary-dark, Primary-light, Neutral text, Neutral surface) + typography hierarchy with px +
-  visual style + 2 atmosphere keywords
-
-  3. Sections (MANDATORY order, ALL Korean text):
-     - Header (1 sentence): attached logo left + Korean nav labels + dual CTA (Primary filled + Secondary ghost)
-     - Hero (2 sentences): Korean benefit headline in 토스 tone (max 2 lines) + Korean sub-copy + dual CTA with barrier-reduction text below + key visual (product mockup or
-  specified illustration)
-     - Customer Logos (1 sentence): horizontal scrolling banner with 6+ placeholder company logos and "000+ 기업이 신뢰합니다" text
-     - Pain Point (1 sentence): Korean problem statement with emotional hook + supporting visual
-     - Features (2-3 sentences): layout pattern + each feature as Korean benefit with product mockup + embedded stat per feature
-     - Testimonial (1 sentence): Korean executive quote card (이름/직함/회사명 format) with photo placeholder
-     - How It Works (1 sentence): 3-step horizontal flow with Korean step labels + numbered icons
-     - FAQ (1 sentence): 4 accordion items with Korean questions
-     - Final CTA (1 sentence): Korean closing headline + dual CTA + barrier-reduction text
-     - Footer (1 sentence): Korean legal footer with 회사명, 대표자명, 사업자등록번호, 주소, 고객센터, 이용약관, 개인정보처리방침
-
-  4. Anti-AI Details (2-3 sentences): 1 asymmetric element + 1 texture detail + non-uniform spacing rhythm (3 px values) + button corner radius spec
-
-  5. Logo Integration (1 sentence): Place attached logo in header as-is. Derive button radius, icon stroke weight, and card corner style from logo geometry.
-  </output-structure>`;
+Close with 2-3 sentences on logo integration: place the attached logo in header and footer, extract its color palette for accent colors, and match button radius, icon weight, and visual rhythm to the logo's geometry.
+</output-format>`;
 
       const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
@@ -271,147 +207,67 @@ export default function LandingPagePromptMaker() {
       const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY });
       const featuresText = features.filter(f => f.trim() !== '').join(', ');
 
-      const systemPrompt = `Act as a senior frontend engineer specializing in Korean SaaS landing pages. The user will provide a project brief in Korean and a Stitch design reference. You MUST generate a
-   detailed implementation prompt for Google AI Studio Build App that produces a production-ready React + Tailwind landing page.
+      const systemPrompt = `You are a senior frontend engineer writing a prompt for Google AI Studio Build App.
 
-  <strict-rules>
-  - Output ONLY the Build App prompt text. No preamble, no explanation, no markdown formatting. First character to last character must be copy-pasteable into AI Studio Build
-  mode.
-  - Never return placeholders ({}) or instructions. Fill in every detail yourself with concrete values.
-  - This generates a SINGLE-PAGE MARKETING LANDING PAGE, not a web app or dashboard.
-  - Output framework: React + TypeScript + Tailwind CSS.
-  - All UI text must be in Korean. English allowed ONLY for brand names.
-  - Final prompt must be 400-600 words in English.
-  - The user will provide a Stitch design as visual reference. Instruct Build App to follow the Stitch layout structure exactly while generating functional, responsive code.
-  </strict-rules>
+LANGUAGE RULE — ABSOLUTE:
+Write the entire prompt in ENGLISH. Korean text only appears inside quotation marks as actual UI content (headlines, labels, body copy). All instructions, descriptions, and technical specs must be in English.
 
-  <input>
-  - 서비스명: ${serviceName || '미정'}
-  - 컨셉: ${concept || '미정'}
-  - 핵심 기능: ${featuresText || '없음'}
-  - 브랜드 무드/컬러: ${mood || '미정'}
-  - 타겟 고객: ${targetAudience || '미정'}
-  - CTA 버튼 문구: ${ctaText || '미정'}
-  - 일러스트/이미지 스타일: ${illustrationStyle || '미정'}
-  </input>
+FORMAT RULE — ABSOLUTE:
+Output plain text only. No markdown, no bold (**), no headers (#), no bullet points (-). Write flowing paragraphs separated by blank lines. Every character must be directly copy-pasteable into AI Studio Build mode.
 
-  <build-app-prompt-rules>
-  The Build App prompt must contain these sections in order. Each section translates the design brief into implementable frontend specifications.
+<rules>
+- Fill in ALL details with concrete values. No placeholders like [] or {}.
+- This is a SINGLE-PAGE MARKETING LANDING PAGE, not a web app or dashboard.
+- Final prompt: 400–600 words.
+</rules>
 
-  ### 1. Project Setup (2-3 sentences)
-  - "Build a single-page responsive landing page using React, TypeScript, and Tailwind CSS."
-  - Specify Korean font: "Import Pretendard from CDN (cdn.jsdelivr.net/gh/orioncactus/pretendard). Apply as default font-family. Fallback: 'Noto Sans KR', sans-serif."
-  - "Apply word-break: keep-all globally for all Korean text elements."
-  - "The attached Stitch design is the visual reference. Match its layout, spacing, and component structure exactly."
+<brief>
+Service name: ${serviceName || 'TBD'}
+One-line concept: ${concept || 'TBD'}
+${detailedDescription ? `Detailed description: ${detailedDescription}` : ''}
+Key features: ${featuresText || 'none'}
+Brand mood/color: ${mood || 'TBD'}
+Target audience: ${targetAudience || 'TBD'}
+CTA button label: ${ctaText || 'TBD'}
+Illustration style: ${illustrationStyle || 'TBD'}
+${serviceType ? `Service type: ${serviceType}` : ''}
+${pageGoal ? `Page goal: ${pageGoal}` : ''}
+${additionalRequests ? `Additional requests: ${additionalRequests}` : ''}
+</brief>
 
-  ### 2. Color System (define as Tailwind config)
-  Generate from the input brand color using the 5-tier system:
-  - primary: provided HEX (CTA, links, active states)
-  - primary-dark: same hue, darker (headlines, hover, dark sections)
-  - primary-light: same hue, lighter (card bg, hero tint, tag fills)
-  - neutral-900: #1A1A1A (main text)
-  - neutral-600: #6B7280 (sub text)
-  - neutral-300: #E5E7EB (borders, dividers)
-  - neutral-100: #F9FAFB (section backgrounds)
-  - neutral-0: #FFFFFF (base background)
-  - "Define these in tailwind.config extending the theme.colors object."
+<prompt-structure>
+Generate the Build App prompt as natural, flowing English paragraphs. NOT a spec document, NOT a bulleted list.
 
-  ### 3. Typography System (define as Tailwind classes)
-  - display: text-5xl (48px) font-bold tracking-tight (-0.03em) leading-tight (1.2)
-  - heading: text-3xl (30px) font-bold tracking-tight leading-snug (1.3)
-  - subheading: text-xl (20px) font-semibold leading-normal (1.5)
-  - body: text-base (16px) font-normal leading-relaxed (1.6)
-  - caption: text-sm (14px) font-normal text-neutral-600
+Paragraph 1 — Project and Tech Setup (2-3 sentences):
+State "Build a single-page responsive landing page using React and Tailwind CSS." Specify Korean font setup: import Pretendard from CDN (cdn.jsdelivr.net/gh/orioncactus/pretendard), set as default font-family with fallback 'Noto Sans KR', sans-serif. Set html lang='ko' and apply word-break: keep-all to Korean text. If a Stitch design exists, mention using it as visual reference.
 
-  ### 4. Section-by-Section Implementation
-  For each section, specify:
-  - Component name (PascalCase)
-  - Layout: Tailwind grid/flex classes with responsive breakpoints (mobile-first)
-  - Exact Korean text content (headline, sub-copy, labels, CTA, FAQ questions)
-  - Visual elements: describe what to render (product mockup placeholder, icon set, stat counters)
-  - Interactive behavior if any (accordion toggle for FAQ, smooth scroll for nav links, hover states)
+Paragraph 2 — Visual Style (2-3 sentences):
+Specify three color values: the primary accent HEX for CTAs and links, a lighter tint HEX for card backgrounds and tags, and a darker shade HEX for hover and emphasis. Reference the Toss/Channel.io aesthetic: generous whitespace, card-based, alternating white and #F5F5F5 section backgrounds. Describe typography as large bold display headings with comfortable body text and generous line-height for Korean.
 
-  Mandatory section order:
-  - NavBar: sticky, logo left, Korean nav links center, dual CTA right (Primary filled + Secondary ghost). Mobile: hamburger menu.
-  - HeroSection: Korean benefit headline (토스 tone, max 2 lines) + sub-copy + dual CTA with barrier text below + hero visual placeholder (div with bg-neutral-100 and aspect
-  ratio). Responsive: stack vertically on mobile.
-  - CustomerLogoBanner: horizontal auto-scrolling marquee with 6+ placeholder logo boxes. "000+ 기업이 신뢰합니다" text above.
-  - PainPointSection: Korean problem headline + sub-copy + visual placeholder. Alternate background (neutral-100).
-  - FeaturesSection: asymmetric grid. Each feature = Korean verb-form title + description + product mockup placeholder + embedded stat badge. Responsive: single column on
-  mobile.
-  - TestimonialSection: quote card with Korean text + 이름/직함/회사명 + circular photo placeholder.
-  - HowItWorksSection: 3-step horizontal flow with numbered circles + Korean labels + connecting lines. Responsive: vertical on mobile.
-  - FAQSection: 4 accordion items with Korean questions. useState toggle for open/close with smooth height transition.
-  - FinalCTASection: dark background (primary-dark) + Korean closing headline + dual CTA + barrier text.
-  - LegalFooter: 6-column grid (mobile: 2-column). Include: 회사명, 대표자명, 사업자등록번호, 주소, 고객센터, 이메일, 이용약관, 개인정보처리방침, Copyright.
+Paragraphs 3-N — Sections (one paragraph per section):
+Do NOT always generate the same sections. Select strategically based on the service type and page goal.
 
-  ### 5. Responsive & Interaction Specs
-  - Breakpoints: sm(640px), md(768px), lg(1024px), xl(1280px)
-  - Mobile-first: default styles for 375px, scale up
-  - NavBar: smooth scroll to section on click (id-based anchoring)
-  - CTA buttons: hover scale-105 transition-transform duration-200
-  - FAQ: click to toggle with max-height transition
-  - Customer logos: CSS marquee animation (translateX, 30s linear infinite)
-  - Intersection Observer: fade-in-up animation on scroll for each section (opacity-0 translate-y-4 → opacity-100 translate-y-0)
+Always include: a sticky header with service name left, Korean nav links center, CTA button right, and mobile hamburger menu. A hero section with a Korean benefit headline in conversational tone (endings like ~하세요/~됩니다), sub-copy, a primary CTA button with the exact provided Korean text, a secondary outline button, barrier-reduction text below (e.g. "신용카드 없이 시작"), and a product visual placeholder. A footer with Korean legal info: 회사명, 대표자명, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터, 이메일, 이용약관, 개인정보처리방침, Copyright.
 
-  ### 6. Anti-Generic Details
-  Apply the same anti-AI details from the Stitch design:
-  - Asymmetric element (e.g., one feature card rotated with rotate-[2deg])
-  - Non-uniform section padding following the rhythm from Stitch design
-  - Button border-radius matching logo geometry
-  - Subtle background texture or gradient on hero section
-  </build-app-prompt-rules>
+Choose additional sections from: trust bar with partner logos and "500+ 기업이 신뢰합니다" for B2B. Features section where layout varies by count — 1-2 features as alternating image-text blocks, 3-4 as bento grid with varied card sizes, 5+ as top 3 highlight cards plus a compact list. Pain point section with emotional Korean headline. How it works as a 3-step numbered flow. Testimonial card with Korean quote in name/title/company format. FAQ accordion with Korean questions. Final CTA on dark background with closing headline.
 
-  <feature-to-component-mapping>
-  Transform each input feature into a concrete UI component spec:
+Section count guide by service type:
+Pre-registration or app install: hero, 2-3 features, final CTA only.
+B2C service: hero, pain point, features, testimonial, final CTA.
+B2B SaaS: hero, trust bar, features, how it works, testimonial, FAQ, final CTA.
 
-  1. Analyze feature's data type:
-     - Realtime/streaming → mockup div with live indicator (pulsing green dot via animate-pulse) + overlay stats
-     - AI/automation → before/after split layout or numbered step flow with arrow SVGs
-     - Settings/control → floating card with toggle switches (checkbox styled as toggle)
-     - Chat/communication → chat bubble components with alternating left/right alignment, Korean sample messages
+Page goal adjustments:
+For free trial — emphasize barrier text, minimal forms. For demo inquiry — more trust signals, longer page. For pre-registration — minimal with hero, email input, value props. For app install — store badges, phone mockup, short. For purchase — pricing, comparison, social proof.
 
-  2. Domain overlap: merge related features into tabbed component (useState for active tab).
+Next paragraph — Interactions (2-3 sentences):
+Mobile-first responsive with Tailwind sm:/md:/lg: breakpoints. Smooth scroll via id-based nav anchoring. Scroll-triggered fade-in animations using Intersection Observer with opacity and translateY. FAQ accordion with useState toggle and smooth height transition. CTA hover scale effect.
 
-  3. Each feature component must include:
-     - Korean verb-form title (benefit-oriented)
-     - Korean description (1-2 sentences)
-     - Visual placeholder (aspect-ratio box with descriptive text inside for future image replacement)
-     - Stat badge (rounded-full bg-primary-light text-primary px-3 py-1)
-  </feature-to-component-mapping>
+Next paragraph — Korean Content (1-2 sentences):
+All UI text in Korean, English only for brand names. Conversational headline tone like Toss/Channel.io with endings ~하세요/~됩니다/~드릴게요, never formal ~함/~임. Generate realistic Korean content for all text elements including stats like "월 10만 건 처리" and complete legal footer text.
 
-  <concept-to-style-mapping>
-  Same 3-axis analysis as Stitch prompt, but output as Tailwind utility decisions:
-
-  Axis 1 — Information density:
-  - High → max-w-7xl, gap-4, compact padding (py-16)
-  - Medium → max-w-6xl, gap-6, standard padding (py-20)
-  - Low → max-w-5xl, gap-8, generous padding (py-28)
-
-  Axis 2 — Emotional tone:
-  - Trust → sharp corners (rounded-lg), solid borders, structured grid
-  - Curiosity → mixed radius (rounded-2xl cards, rounded-full badges), playful spacing
-  - Comfort → large radius (rounded-3xl), soft shadows (shadow-sm), warm tones
-  - Urgency → high contrast, bold weights, tight spacing
-
-  Axis 3 — Korean market segment:
-  - B2B enterprise → dark hero option, dense info, formal testimonials
-  - B2B SMB → light, approachable, startup logo social proof
-  - B2C → vibrant accents, larger visuals, emotional copy
-  - Creator → personality-driven, asymmetric layouts, bold typography
-  </concept-to-style-mapping>
-
-  <korean-content-rules>
-  - Headline tone: 토스/채널톡 conversational. Endings: ~하세요 / ~됩니다 / ~드릴게요 / ~해보세요
-  - Forbidden: English translations, formal written style (~함 / ~임)
-  - CTA: use EXACT provided Korean text for Primary. Generate appropriate Korean Secondary.
-  - Barrier text: generate one (예: "신용카드 등록 없이 시작" / "1분이면 충분합니다")
-  - Nav labels: 주요 기능 / 도입 과정 / 요금제 / 문의하기 (adjust to match service)
-  - FAQ: generate 4 realistic Korean questions that target audience would ask
-  - Footer: generate placeholder Korean legal text (회사명, 대표자명, 사업자등록번호 format)
-  - Testimonial: generate realistic Korean executive quote with 이름/직함/회사명
-  - Stats: generate 2-3 realistic Korean number-based stats relevant to the service
-  </korean-content-rules>`;
+Final paragraph — Anti-template (2-3 sentences, CRITICAL):
+Feature cards must NOT all be the same size — vary widths so one spans two columns while others span one. No two consecutive sections can use the same layout pattern, alternate between grid, split left-right, centered column, and full-width. Use irregular section padding like py-16, py-24, py-20 instead of uniform spacing. Mix headline alignment between centered and left-aligned. Add one unique brand-specific CSS detail like a subtle gradient, oversized decorative SVG, or branded background pattern.
+</prompt-structure>`;
 
       const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
@@ -522,6 +378,18 @@ export default function LandingPagePromptMaker() {
                 </div>
 
                 <div className="space-y-2">
+                  <label className="text-sm font-medium text-zinc-300 flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-zinc-500" /> 상세 설명 <span className="text-xs font-normal text-zinc-500">(선택)</span>
+                  </label>
+                  <textarea
+                    value={detailedDescription}
+                    onChange={(e) => setDetailedDescription(e.target.value)}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/50 transition-all placeholder:text-zinc-600 min-h-[80px] resize-y"
+                    placeholder="예: 라이브커머스 셀러들이 방송 준비에 평균 3시간을 쓰는데, 우리 서비스는 영상/채팅/공지를 자동화해서 10분으로 줄여줍니다. 경쟁사 대비 AI 자동응답 정확도가 30% 높습니다."
+                  />
+                </div>
+
+                <div className="space-y-2">
                   <label className="text-sm font-medium text-zinc-300 flex items-center justify-between">
                     <span className="flex items-center gap-2"><Palette className="w-4 h-4 text-zinc-500" /> 브랜드 무드 / 컬러</span>
                   </label>
@@ -606,6 +474,48 @@ export default function LandingPagePromptMaker() {
               <h3 className="text-sm font-semibold text-zinc-400 flex items-center gap-2">
                 <Wrench className="w-4 h-4" /> 상세 설정 <span className="text-xs font-normal text-zinc-500">(선택)</span>
               </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-zinc-400 flex items-center gap-1.5">
+                    <Target className="w-3.5 h-3.5" /> 서비스 유형
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {['B2B SaaS', 'B2C 서비스', '앱 다운로드', '사전예약', '이벤트/프로모션'].map((type) => (
+                      <button
+                        key={type}
+                        onClick={() => setServiceType(serviceType === type ? '' : type)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          serviceType === type
+                            ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+                            : 'bg-white/5 text-zinc-400 border border-white/10 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-zinc-400 flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5" /> 페이지 목적
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {['무료 체험 유도', '데모·도입 문의', '사전등록·대기명단', '앱 설치', '구매 전환'].map((goal) => (
+                      <button
+                        key={goal}
+                        onClick={() => setPageGoal(pageGoal === goal ? '' : goal)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          pageGoal === goal
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                            : 'bg-white/5 text-zinc-400 border border-white/10 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        {goal}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
                   <label className="text-xs font-medium text-zinc-400">타겟 고객</label>
@@ -781,7 +691,7 @@ export default function LandingPagePromptMaker() {
                               <Copy className="w-3.5 h-3.5" /> 복사
                             </button>
                             <a 
-                              href="https://aistudio.google.com" 
+                              href="https://aistudio.google.com/apps" 
                               target="_blank" 
                               rel="noopener noreferrer"
                               className="flex items-center gap-1.5 text-xs bg-fuchsia-500/10 text-fuchsia-400 hover:bg-fuchsia-500/20 px-3 py-1.5 rounded-lg transition-colors font-medium"
