@@ -53,7 +53,12 @@ async function checkAndIncrementUsage(
 }
 
 export async function POST(request: Request) {
-  const body = await request.json() as { type: string; input: PromptInput };
+  let body: { type: string; input: PromptInput };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: '잘못된 요청입니다.' }, { status: 400 });
+  }
   const { type, input } = body;
 
   if (type !== 'stitch' && type !== 'studio') {
