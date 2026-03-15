@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2 } from 'lucide-react';
 import type { PromptInput } from '@/lib/prompts';
+import { useAuth } from '@/lib/auth-context';
 import Header from '@/components/header';
 import InputForm from '@/components/input-form';
 import PromptResult from '@/components/prompt-result';
@@ -15,6 +16,8 @@ const STUDIO_TIPS = [
 ];
 
 export default function Home() {
+  const { user, getIdToken, signIn } = useAuth();
+
   const [input, setInput] = useState<PromptInput>({
     serviceName: '',
     concept: '',
@@ -40,7 +43,44 @@ export default function Home() {
   const [studioError, setStudioError] = useState<string | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState('');
+  const [elapsed, setElapsed] = useState(0);
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [rateLimit, setRateLimit] = useState<number | null>(null);
+  const [needsLogin, setNeedsLogin] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const isGenerating = isGeneratingStitch || isGeneratingStudio;
+
+  // Fetch usage on auth state change
+  useEffect(() => {
+    const fetchUsage = async () => {
+      const headers: Record<string, string> = {};
+      const token = await getIdToken();
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      try {
+        const res = await fetch('/api/usage', { headers });
+        if (res.ok) {
+          const data = await res.json();
+          setRemaining(data.remaining);
+          setRateLimit(data.limit);
+        }
+      } catch {
+        // silent fail
+      }
+    };
+    fetchUsage();
+  }, [user, getIdToken]);
+
+  useEffect(() => {
+    if (!isGenerating) {
+      setElapsed(0);
+      return;
+    }
+    const start = Date.now();
+    const id = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [isGenerating]);
 
   const handleInputChange = (updates: Partial<PromptInput>) => {
     setInput((prev) => ({ ...prev, ...updates }));
@@ -72,7 +112,7 @@ export default function Home() {
       setLogoPreview(src);
       handleInputChange({ hasLogo: true });
 
-      const img = new Image();
+      const img = new globalThis.Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
@@ -115,20 +155,37 @@ export default function Home() {
 
     setLoading(true);
     setError(null);
+    setNeedsLogin(false);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const token = await getIdToken();
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const res = await fetch('/api/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ type, input }),
       });
       const data = await res.json();
+
+      if (res.status === 429) {
+        setError(data.error);
+        if (data.needsLogin) setNeedsLogin(true);
+        return;
+      }
+
       if (!res.ok) throw new Error(data.error);
+
+      if (data.remaining !== undefined) setRemaining(data.remaining);
+      if (data.limit !== undefined) setRateLimit(data.limit);
+
       setPrompt(data.result);
       if (type === 'stitch') handleInputChange({ hasStitchPrompt: true });
       setActiveTab(type);
     } catch (error) {
       console.error(`Error generating ${type} prompt:`, error);
-      setError('오류가 발생했습니다. 네트워크 상태를 확인해주세요.');
+      const msg = error instanceof Error ? error.message : '오류가 발생했습니다. 네트워크 상태를 확인해주세요.';
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -146,7 +203,7 @@ export default function Home() {
 
   return (
     <div className="h-screen flex flex-col bg-[#0A0A0A] text-zinc-50 font-pretendard">
-      <Header />
+      <Header onToast={setToastMessage} />
 
       <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2">
         {/* 좌: 입력 */}
@@ -166,6 +223,12 @@ export default function Home() {
             logoPreview={logoPreview}
             onLogoUpload={handleLogoUpload}
             fileInputRef={fileInputRef}
+            elapsed={elapsed}
+            remaining={remaining}
+            rateLimit={rateLimit}
+            needsLogin={needsLogin}
+            isLoggedIn={!!user}
+            onSignIn={signIn}
           />
         </div>
 

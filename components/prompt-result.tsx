@@ -30,7 +30,7 @@ export default function PromptResult({
             <Terminal className="w-10 h-10 text-zinc-800 mx-auto" />
             <div className="space-y-2">
               <p className="text-[15px] text-zinc-500">생성된 프롬프트가 여기에 표시됩니다</p>
-              <p className="text-[13px] text-zinc-600">왼쪽에서 서비스 정보를 입력한 뒤 Stitch 또는 AI Studio 버튼을 눌러주세요</p>
+              <p className="text-[13px] text-zinc-600">왼쪽에서 서비스 정보를 입력한 뒤 생성 버튼을 눌러주세요</p>
             </div>
             <div className="pt-3 space-y-3 text-left">
               <div className="flex items-start gap-3 text-[13px] text-zinc-600">
@@ -38,12 +38,12 @@ export default function PromptResult({
                 <span>서비스명, 컨셉, 핵심 기능 입력</span>
               </div>
               <div className="flex items-start gap-3 text-[13px] text-zinc-600">
-                <span className="text-indigo-400/60 font-mono shrink-0">02</span>
-                <span><span className="text-indigo-400/80">Stitch</span> 프롬프트 생성 → Google Stitch에 붙여넣기</span>
+                <span className="text-zinc-400 font-mono shrink-0">02</span>
+                <span><span className="text-zinc-300">Google Stitch</span> 프롬프트 생성 → Stitch에 붙여넣기</span>
               </div>
               <div className="flex items-start gap-3 text-[13px] text-zinc-600">
-                <span className="text-fuchsia-400/60 font-mono shrink-0">03</span>
-                <span><span className="text-fuchsia-400/80">AI Studio</span> 프롬프트 생성 → Build App에 붙여넣기</span>
+                <span className="text-zinc-400 font-mono shrink-0">03</span>
+                <span><span className="text-zinc-300">AI Studio Build</span> 프롬프트 생성 → Build App에 붙여넣기</span>
               </div>
             </div>
           </div>
@@ -58,7 +58,7 @@ export default function PromptResult({
                   onClick={() => onTabChange('stitch')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors ${
                     activeTab === 'stitch'
-                      ? 'bg-indigo-500/15 text-indigo-400'
+                      ? 'bg-zinc-200/10 text-zinc-200'
                       : 'text-zinc-500 hover:text-zinc-300'
                   }`}
                 >
@@ -71,7 +71,7 @@ export default function PromptResult({
                   onClick={() => onTabChange('studio')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors ${
                     activeTab === 'studio'
-                      ? 'bg-fuchsia-500/15 text-fuchsia-400'
+                      ? 'bg-zinc-200/10 text-zinc-200'
                       : 'text-zinc-500 hover:text-zinc-300'
                   }`}
                 >
@@ -103,11 +103,7 @@ export default function PromptResult({
                 href={activeTab === 'stitch' ? 'https://stitch.withgoogle.com/' : 'https://aistudio.google.com/apps'}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`flex-1 flex items-center justify-center gap-2 text-white text-[14px] font-medium py-3 rounded-lg transition-colors ${
-                  activeTab === 'stitch'
-                    ? 'bg-indigo-600 hover:bg-indigo-700'
-                    : 'bg-fuchsia-600 hover:bg-fuchsia-700'
-                }`}
+                className="flex-1 flex items-center justify-center gap-2 bg-zinc-100 hover:bg-white text-zinc-900 text-[14px] font-medium py-3 rounded-lg transition-colors"
               >
                 {activeTab === 'stitch' ? 'Stitch' : 'AI Studio'} 열기
                 <ExternalLink className="w-4 h-4" />

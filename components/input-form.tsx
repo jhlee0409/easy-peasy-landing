@@ -18,6 +18,12 @@ interface InputFormProps {
   logoPreview: string | null;
   onLogoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
+  elapsed: number;
+  remaining: number | null;
+  rateLimit: number | null;
+  needsLogin: boolean;
+  isLoggedIn: boolean;
+  onSignIn: () => Promise<boolean>;
 }
 
 export default function InputForm({
@@ -35,9 +41,15 @@ export default function InputForm({
   logoPreview,
   onLogoUpload,
   fileInputRef,
+  elapsed,
+  remaining,
+  rateLimit,
+  needsLogin,
+  isLoggedIn,
+  onSignIn,
 }: InputFormProps) {
   const inputClass =
-    'w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-[14px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30 transition-colors';
+    'w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-[14px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500/30 transition-colors';
 
   const hasFeatures = input.features.some(f => f.trim() !== '');
   const canGenerate = input.serviceName.trim() && input.concept.trim() && hasFeatures;
@@ -79,7 +91,8 @@ export default function InputForm({
           <textarea
             value={input.detailedDescription}
             onChange={(e) => onInputChange({ detailedDescription: e.target.value })}
-            className={`${inputClass} min-h-[72px] resize-y`}
+            className={`${inputClass} resize-y`}
+            rows={6}
             placeholder="서비스에 대한 자세한 설명"
           />
         </div>
@@ -92,7 +105,7 @@ export default function InputForm({
             </label>
             <button
               onClick={onAddFeature}
-              className="text-[13px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+              className="text-[13px] text-zinc-400 hover:text-zinc-200 flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" /> 추가
             </button>
@@ -164,7 +177,7 @@ export default function InputForm({
                 onClick={() => onInputChange({ serviceType: input.serviceType === type ? '' : type })}
                 className={`px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
                   input.serviceType === type
-                    ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+                    ? 'bg-zinc-200 text-zinc-900 border border-zinc-300'
                     : 'bg-zinc-900 text-zinc-500 border border-zinc-800 hover:text-zinc-300'
                 }`}
               >
@@ -184,7 +197,7 @@ export default function InputForm({
                 onClick={() => onInputChange({ pageGoal: input.pageGoal === goal ? '' : goal })}
                 className={`px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
                   input.pageGoal === goal
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                    ? 'bg-zinc-200 text-zinc-900 border border-zinc-300'
                     : 'bg-zinc-900 text-zinc-500 border border-zinc-800 hover:text-zinc-300'
                 }`}
               >
@@ -230,44 +243,97 @@ export default function InputForm({
 
       {/* 하단 고정: 생성 버튼 + 에러 */}
       <div className="border-t border-zinc-800 px-5 py-4 space-y-3">
+        {/* 사용 횟수 / 사전 안내 */}
+        {remaining !== null && rateLimit !== null ? (() => {
+          const used = rateLimit - remaining;
+          return (
+            <div className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-lg px-3.5 py-2.5">
+              <span className="text-[12px] text-zinc-500 shrink-0">오늘</span>
+              <div className="flex-1">
+                <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${remaining === 0 ? 'bg-red-500' : remaining <= 3 ? 'bg-amber-500' : 'bg-zinc-400'}`}
+                    style={{ width: `${(used / rateLimit) * 100}%` }}
+                  />
+                </div>
+              </div>
+              <span className={`text-[13px] font-semibold tabular-nums shrink-0 ${remaining === 0 ? 'text-red-400' : remaining <= 3 ? 'text-amber-400' : 'text-zinc-200'}`}>
+                {used}<span className="text-zinc-500 font-normal">/{rateLimit}</span>
+              </span>
+            </div>
+          );
+        })() : !isLoggedIn ? (
+          <div className="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-lg px-3.5 py-2.5">
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+              <span className="text-[13px] text-zinc-300">하루 <span className="text-amber-400 font-semibold">3회</span> 무료</span>
+            </div>
+            <span className="text-[12px] text-zinc-500">로그인 시 10회</span>
+          </div>
+        ) : null}
+
         <div className="grid grid-cols-2 gap-3">
           <button
             onClick={onGenerateStitch}
             disabled={isGeneratingStitch || !canGenerate}
-            className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-zinc-800 disabled:text-zinc-600 text-white text-[14px] font-medium py-3 rounded-lg transition-colors"
+            className="flex items-center justify-center gap-2.5 bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-600 text-zinc-900 text-[15px] font-semibold py-3.5 rounded-xl transition-colors"
           >
             {isGeneratingStitch ? (
-              <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+              <>
+                <div className="w-4.5 h-4.5 border-2 border-zinc-300 border-t-zinc-900 rounded-full animate-spin" />
+                {elapsed > 0 && <span className="text-zinc-500 text-[13px] tabular-nums">{elapsed}초</span>}
+              </>
             ) : (
-              <Sparkles className="w-4 h-4" />
+              <>
+                <Sparkles className="w-4.5 h-4.5" />
+                Google Stitch
+              </>
             )}
-            Stitch
           </button>
           <button
             onClick={onGenerateStudio}
             disabled={isGeneratingStudio || !canGenerate}
-            className="flex items-center justify-center gap-2 bg-fuchsia-600 hover:bg-fuchsia-700 disabled:bg-zinc-800 disabled:text-zinc-600 text-white text-[14px] font-medium py-3 rounded-lg transition-colors"
+            className="flex items-center justify-center gap-2.5 bg-zinc-800 hover:bg-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-600 text-zinc-100 text-[15px] font-semibold py-3.5 rounded-xl border border-zinc-700 hover:border-zinc-600 disabled:border-zinc-800 transition-colors"
           >
             {isGeneratingStudio ? (
-              <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+              <>
+                <div className="w-4.5 h-4.5 border-2 border-zinc-600 border-t-zinc-100 rounded-full animate-spin" />
+                {elapsed > 0 && <span className="text-zinc-500 text-[13px] tabular-nums">{elapsed}초</span>}
+              </>
             ) : (
-              <Code2 className="w-4 h-4" />
+              <>
+                <Code2 className="w-4.5 h-4.5" />
+                AI Studio Build
+              </>
             )}
-            AI Studio
           </button>
         </div>
 
-        {stitchError && (
-          <div className="text-[13px] text-red-400 bg-red-400/5 border border-red-400/10 rounded-lg px-3 py-2 flex items-center justify-between">
-            <span>{stitchError}</span>
-            <button onClick={onGenerateStitch} className="text-red-300 underline ml-3">재시도</button>
+        {needsLogin && (stitchError || studioError) ? (
+          <div className="text-[13px] bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2.5 flex items-center justify-between">
+            <span className="text-zinc-300">{stitchError || studioError}</span>
+            <button
+              onClick={onSignIn}
+              className="shrink-0 ml-3 px-3 py-1 bg-zinc-100 hover:bg-white text-zinc-900 text-[12px] font-medium rounded-md transition-colors"
+            >
+              Google로 로그인
+            </button>
           </div>
-        )}
-        {studioError && (
-          <div className="text-[13px] text-red-400 bg-red-400/5 border border-red-400/10 rounded-lg px-3 py-2 flex items-center justify-between">
-            <span>{studioError}</span>
-            <button onClick={onGenerateStudio} className="text-red-300 underline ml-3">재시도</button>
-          </div>
+        ) : (
+          <>
+            {stitchError && (
+              <div className="text-[13px] text-red-400 bg-red-400/5 border border-red-400/10 rounded-lg px-3 py-2 flex items-center justify-between">
+                <span>{stitchError}</span>
+                <button onClick={onGenerateStitch} className="text-red-300 underline ml-3 shrink-0">재시도</button>
+              </div>
+            )}
+            {studioError && (
+              <div className="text-[13px] text-red-400 bg-red-400/5 border border-red-400/10 rounded-lg px-3 py-2 flex items-center justify-between">
+                <span>{studioError}</span>
+                <button onClick={onGenerateStudio} className="text-red-300 underline ml-3 shrink-0">재시도</button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

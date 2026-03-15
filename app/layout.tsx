@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getBaseUrl } from '@/lib/constants';
+import { AuthProvider } from '@/lib/auth-context';
 import './globals.css';
 
 const BASE_URL = getBaseUrl();
@@ -14,16 +15,9 @@ export const metadata: Metadata = {
     siteName: 'Easy Peasy Landing',
     locale: 'ko_KR',
     type: 'website',
-    images: [
-      {
-        url: '/epl-logo.png',
-        alt: 'Easy Peasy Landing',
-      },
-    ],
   },
   twitter: {
-    card: 'summary',
-    images: ['/epl-logo.png'],
+    card: 'summary_large_image',
   },
   alternates: {
     languages: {
@@ -64,7 +58,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="font-pretendard antialiased" suppressHydrationWarning>
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

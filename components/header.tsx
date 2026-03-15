@@ -1,13 +1,91 @@
-import Image from 'next/image';
+'use client';
 
-export default function Header() {
+import { useState } from 'react';
+import Image from 'next/image';
+import { LogOut } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
+
+function GoogleIcon({ className }: { className?: string }) {
   return (
-    <header className="h-12 border-b border-zinc-800 bg-[#0A0A0A] flex items-center px-5 shrink-0">
+    <svg className={className} viewBox="0 0 24 24" fill="none">
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A10.96 10.96 0 0 0 1 12c0 1.77.42 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+    </svg>
+  );
+}
+
+interface HeaderProps {
+  onToast: (message: string) => void;
+}
+
+export default function Header({ onToast }: HeaderProps) {
+  const { user, loading, signIn, signOut } = useAuth();
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  const handleSignIn = async () => {
+    const success = await signIn();
+    if (success) {
+      onToast('로그인 되었습니다');
+      setTimeout(() => onToast(''), 3000);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    onToast('로그아웃 되었습니다');
+    setTimeout(() => onToast(''), 3000);
+  };
+
+  return (
+    <header className="h-12 border-b border-zinc-800 bg-[#0A0A0A] flex items-center justify-between px-5 shrink-0">
       <div className="flex items-center gap-2.5">
         <Image src="/epl-logo.png" alt="Easy Peasy Landing" width={28} height={28} className="rounded object-contain" />
         <span className="text-[15px] font-semibold text-white">Easy Peasy Landing</span>
         <span className="text-[13px] text-zinc-500 hidden sm:inline">— AI 랜딩페이지 프롬프트 생성기</span>
       </div>
+
+      {!loading && (
+        <div className="flex items-center gap-3">
+          {user ? (
+            <>
+              {user.photoURL && (
+                <img
+                  src={user.photoURL}
+                  alt=""
+                  className="w-7 h-7 rounded-full"
+                  referrerPolicy="no-referrer"
+                />
+              )}
+              <span className="text-[13px] text-zinc-400 hidden sm:inline">{user.displayName}</span>
+              <div className="relative">
+                <button
+                  onClick={handleSignOut}
+                  onMouseEnter={() => setShowTooltip(true)}
+                  onMouseLeave={() => setShowTooltip(false)}
+                  className="text-zinc-500 hover:text-zinc-300 transition-colors p-1"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+                {showTooltip && (
+                  <div className="absolute right-0 top-full mt-1.5 px-2.5 py-1 bg-zinc-800 border border-zinc-700 text-[12px] text-zinc-300 rounded-md whitespace-nowrap shadow-lg">
+                    로그아웃
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <button
+              onClick={handleSignIn}
+              className="flex items-center gap-2 text-[13px] text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800 hover:border-zinc-700 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              <GoogleIcon className="w-4 h-4" />
+              Google로 로그인
+            </button>
+          )}
+        </div>
+      )}
     </header>
   );
 }
