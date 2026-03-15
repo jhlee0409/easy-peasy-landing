@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // All access is through Admin SDK (server-side Route Handlers).
+    // Block all client-side direct access.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

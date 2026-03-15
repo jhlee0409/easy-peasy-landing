@@ -4,14 +4,9 @@ import { adminAuth, db } from '@/lib/firebase-admin';
 import type { PromptInput } from '@/lib/prompts';
 import { buildStitchSystemPrompt, buildStudioSystemPrompt } from '@/lib/prompts';
 import { FieldValue } from 'firebase-admin/firestore';
+import { LIMITS, today } from '@/lib/config';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
-const LIMITS = { anonymous: 3, free: 10 } as const;
-
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function getIp(request: Request): string {
   return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
@@ -36,15 +31,16 @@ async function checkAndIncrementUsage(
 
     if (snap.exists) {
       tx.update(ref, {
-        [type]: FieldValue.increment(1),
+        stitch: FieldValue.increment(type === 'stitch' ? 1 : 0),
+        studio: FieldValue.increment(type === 'studio' ? 1 : 0),
         total: FieldValue.increment(1),
         updatedAt: FieldValue.serverTimestamp(),
       });
     } else {
       tx.set(ref, {
         uid: uid || null,
-        [type]: 1,
-        [type === 'stitch' ? 'studio' : 'stitch']: 0,
+        stitch: type === 'stitch' ? 1 : 0,
+        studio: type === 'studio' ? 1 : 0,
         total: 1,
         date: today(),
         createdAt: FieldValue.serverTimestamp(),
@@ -77,13 +73,26 @@ export async function POST(request: Request) {
       const decoded = await adminAuth.verifyIdToken(token);
       uid = decoded.uid;
 
-      // Upsert user document (set with merge — no read needed)
-      await db.collection('users').doc(uid).set({
-        email: decoded.email || '',
-        displayName: decoded.name || '',
-        photoURL: decoded.picture || '',
-        updatedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
+      // Upsert user document
+      const userRef = db.collection('users').doc(uid);
+      const userSnap = await userRef.get();
+      if (userSnap.exists) {
+        await userRef.update({
+          email: decoded.email || null,
+          displayName: decoded.name || null,
+          photoURL: decoded.picture || null,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      } else {
+        await userRef.set({
+          email: decoded.email || null,
+          displayName: decoded.name || null,
+          photoURL: decoded.picture || null,
+          plan: 'free',
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
     } catch {
       return NextResponse.json({ error: '인증에 실패했습니다.' }, { status: 401 });
     }

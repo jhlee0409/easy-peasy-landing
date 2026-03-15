@@ -1,11 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminAuth, db } from '@/lib/firebase-admin';
-
-const LIMITS = { anonymous: 3, free: 10 } as const;
-
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
+import { LIMITS, today } from '@/lib/config';
 
 function getIp(request: Request): string {
   return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
