@@ -6,8 +6,17 @@ import { CheckCircle2 } from 'lucide-react';
 import type { PromptInput } from '@/lib/prompts';
 import { useAuth } from '@/lib/auth-context';
 import Header from '@/components/header';
+import Footer from '@/components/footer';
 import InputForm from '@/components/input-form';
 import PromptResult from '@/components/prompt-result';
+
+const LOADING_MESSAGES = [
+  '서비스 정보를 분석하고 있어요',
+  '타겟 고객에 맞는 구성을 잡는 중',
+  '섹션 구조를 설계하고 있어요',
+  '카피라이팅을 다듬는 중',
+  '거의 다 됐어요, 조금만 기다려주세요',
+];
 
 const STUDIO_TIPS = [
   { title: '시각적 수정', desc: '주석 모드(Annotation mode)로 드래그하면 코딩 없이 수정 가능' },
@@ -43,9 +52,10 @@ export default function Home() {
   const [studioError, setStudioError] = useState<string | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState('');
-  const [elapsed, setElapsed] = useState(0);
+  const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [rateLimit, setRateLimit] = useState<number | null>(null);
+  const [usageLoading, setUsageLoading] = useState(true);
   const [needsLogin, setNeedsLogin] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -54,6 +64,7 @@ export default function Home() {
   // Fetch usage on auth state change
   useEffect(() => {
     const fetchUsage = async () => {
+      setUsageLoading(true);
       const headers: Record<string, string> = {};
       const token = await getIdToken();
       if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -67,18 +78,28 @@ export default function Home() {
         }
       } catch {
         // silent fail
+      } finally {
+        setUsageLoading(false);
       }
     };
+    // Clear login-related errors on auth change
+    if (needsLogin && user) {
+      setNeedsLogin(false);
+      setStitchError(null);
+      setStudioError(null);
+    }
+
     fetchUsage();
-  }, [user, getIdToken]);
+  }, [user, getIdToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!isGenerating) {
-      setElapsed(0);
+      setLoadingMsgIdx(0);
       return;
     }
-    const start = Date.now();
-    const id = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
+    const id = setInterval(() => {
+      setLoadingMsgIdx((prev) => (prev + 1) % LOADING_MESSAGES.length);
+    }, 3000);
     return () => clearInterval(id);
   }, [isGenerating]);
 
@@ -171,6 +192,8 @@ export default function Home() {
       if (res.status === 429) {
         setError(data.error);
         if (data.needsLogin) setNeedsLogin(true);
+        if (data.remaining !== undefined) setRemaining(data.remaining);
+        if (data.limit !== undefined) setRateLimit(data.limit);
         return;
       }
 
@@ -194,20 +217,31 @@ export default function Home() {
   const handleGenerateStitch = () => handleGenerate('stitch');
   const handleGenerateStudio = () => handleGenerate('studio');
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text).then(() => {
-      setToastMessage('클립보드에 복사되었습니다');
-      setTimeout(() => setToastMessage(''), 3000);
-    });
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Fallback for non-HTTPS
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    setToastMessage('클립보드에 복사되었습니다');
+    setTimeout(() => setToastMessage(''), 3000);
   };
 
   return (
     <div className="h-screen flex flex-col bg-[#0A0A0A] text-zinc-50 font-pretendard">
       <Header onToast={setToastMessage} />
 
-      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2">
+      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
         {/* 좌: 입력 */}
-        <div className="min-h-0 lg:border-r lg:border-zinc-800">
+        <div className="min-h-0 overflow-y-auto lg:border-r lg:border-zinc-800">
           <InputForm
             input={input}
             onInputChange={handleInputChange}
@@ -223,9 +257,10 @@ export default function Home() {
             logoPreview={logoPreview}
             onLogoUpload={handleLogoUpload}
             fileInputRef={fileInputRef}
-            elapsed={elapsed}
+            loadingMessage={isGenerating ? LOADING_MESSAGES[loadingMsgIdx] : null}
             remaining={remaining}
             rateLimit={rateLimit}
+            usageLoading={usageLoading}
             needsLogin={needsLogin}
             isLoggedIn={!!user}
             onSignIn={signIn}
@@ -233,7 +268,7 @@ export default function Home() {
         </div>
 
         {/* 우: 결과 */}
-        <div className="min-h-0 border-t lg:border-t-0 border-zinc-800">
+        <div className="min-h-0 overflow-y-auto border-t lg:border-t-0 border-zinc-800">
           <PromptResult
             stitchPrompt={stitchPrompt}
             studioPrompt={studioPrompt}
@@ -244,6 +279,8 @@ export default function Home() {
           />
         </div>
       </main>
+
+      <Footer onToast={setToastMessage} />
 
       {/* Toast */}
       <AnimatePresence>

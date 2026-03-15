@@ -9,6 +9,7 @@ interface AuthContextValue {
   loading: boolean;
   signIn: () => Promise<boolean>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<boolean>;
   getIdToken: () => Promise<string | null>;
 }
 
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   signIn: async () => false,
   signOut: async () => {},
+  deleteAccount: async () => false,
   getIdToken: async () => null,
 });
 
@@ -53,13 +55,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await firebaseSignOut(auth);
   }, []);
 
+  const deleteAccount = useCallback(async (): Promise<boolean> => {
+    if (!user) return false;
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/account', {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (!res.ok) return false;
+      await firebaseSignOut(auth);
+      return true;
+    } catch (error) {
+      console.error('Delete account error:', error);
+      return false;
+    }
+  }, [user]);
+
   const getIdToken = useCallback(async () => {
     if (!user) return null;
     return user.getIdToken();
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut, getIdToken }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signOut, deleteAccount, getIdToken }}>
       {children}
     </AuthContext.Provider>
   );

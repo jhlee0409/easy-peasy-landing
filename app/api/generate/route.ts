@@ -21,6 +21,7 @@ async function checkAndIncrementUsage(
   id: string,
   type: 'stitch' | 'studio',
   limit: number,
+  uid: string | null,
 ): Promise<{ allowed: boolean; remaining: number }> {
   const docId = `${id}_${today()}`;
   const ref = db.collection('usage').doc(docId);
@@ -41,6 +42,7 @@ async function checkAndIncrementUsage(
       });
     } else {
       tx.set(ref, {
+        uid: uid || null,
         [type]: 1,
         [type === 'stitch' ? 'studio' : 'stitch']: 0,
         total: 1,
@@ -91,7 +93,7 @@ export async function POST(request: Request) {
   const isLoggedIn = uid !== null;
   const usageId = isLoggedIn ? uid! : `ip_${getIp(request)}`;
   const limit = isLoggedIn ? LIMITS.free : LIMITS.anonymous;
-  const { allowed, remaining } = await checkAndIncrementUsage(usageId, type, limit);
+  const { allowed, remaining } = await checkAndIncrementUsage(usageId, type, limit, uid);
 
   if (!allowed) {
     const message = isLoggedIn

@@ -18,9 +18,10 @@ interface InputFormProps {
   logoPreview: string | null;
   onLogoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
-  elapsed: number;
+  loadingMessage: string | null;
   remaining: number | null;
   rateLimit: number | null;
+  usageLoading: boolean;
   needsLogin: boolean;
   isLoggedIn: boolean;
   onSignIn: () => Promise<boolean>;
@@ -41,9 +42,10 @@ export default function InputForm({
   logoPreview,
   onLogoUpload,
   fileInputRef,
-  elapsed,
+  loadingMessage,
   remaining,
   rateLimit,
+  usageLoading,
   needsLogin,
   isLoggedIn,
   onSignIn,
@@ -52,7 +54,8 @@ export default function InputForm({
     'w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-[14px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500/30 transition-colors';
 
   const hasFeatures = input.features.some(f => f.trim() !== '');
-  const canGenerate = input.serviceName.trim() && input.concept.trim() && hasFeatures;
+  const isAnyGenerating = isGeneratingStitch || isGeneratingStudio;
+  const canGenerate = input.serviceName.trim() && input.concept.trim() && hasFeatures && !isAnyGenerating;
 
   return (
     <div className="flex flex-col h-full">
@@ -235,16 +238,23 @@ export default function InputForm({
           <textarea
             value={input.additionalRequests}
             onChange={(e) => onInputChange({ additionalRequests: e.target.value })}
-            className={`${inputClass} min-h-[56px] resize-y`}
+            className={`${inputClass} resize-y`}
+            rows={6}
             placeholder="예: 모바일에서 하단 플로팅 CTA 버튼 추가"
           />
         </div>
+
       </div>
 
       {/* 하단 고정: 생성 버튼 + 에러 */}
       <div className="border-t border-zinc-800 px-5 py-4 space-y-3">
         {/* 사용 횟수 / 사전 안내 */}
-        {remaining !== null && rateLimit !== null ? (() => {
+        {usageLoading ? (
+          <div className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-lg px-3.5 py-2.5 animate-pulse">
+            <div className="h-1.5 flex-1 rounded-full bg-zinc-800" />
+            <div className="w-10 h-4 rounded bg-zinc-800" />
+          </div>
+        ) : remaining !== null && rateLimit !== null ? (() => {
           const used = rateLimit - remaining;
           return (
             <div className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-lg px-3.5 py-2.5">
@@ -275,13 +285,13 @@ export default function InputForm({
         <div className="grid grid-cols-2 gap-3">
           <button
             onClick={onGenerateStitch}
-            disabled={isGeneratingStitch || !canGenerate}
+            disabled={!canGenerate}
             className="flex items-center justify-center gap-2.5 bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-600 text-zinc-900 text-[15px] font-semibold py-3.5 rounded-xl transition-colors"
           >
             {isGeneratingStitch ? (
               <>
-                <div className="w-4.5 h-4.5 border-2 border-zinc-300 border-t-zinc-900 rounded-full animate-spin" />
-                {elapsed > 0 && <span className="text-zinc-500 text-[13px] tabular-nums">{elapsed}초</span>}
+                <div className="w-4 h-4 border-2 border-zinc-300 border-t-zinc-900 rounded-full animate-spin shrink-0" />
+                {loadingMessage && <span className="text-zinc-500 text-[13px] truncate">{loadingMessage}</span>}
               </>
             ) : (
               <>
@@ -292,13 +302,13 @@ export default function InputForm({
           </button>
           <button
             onClick={onGenerateStudio}
-            disabled={isGeneratingStudio || !canGenerate}
+            disabled={!canGenerate}
             className="flex items-center justify-center gap-2.5 bg-zinc-800 hover:bg-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-600 text-zinc-100 text-[15px] font-semibold py-3.5 rounded-xl border border-zinc-700 hover:border-zinc-600 disabled:border-zinc-800 transition-colors"
           >
             {isGeneratingStudio ? (
               <>
-                <div className="w-4.5 h-4.5 border-2 border-zinc-600 border-t-zinc-100 rounded-full animate-spin" />
-                {elapsed > 0 && <span className="text-zinc-500 text-[13px] tabular-nums">{elapsed}초</span>}
+                <div className="w-4 h-4 border-2 border-zinc-600 border-t-zinc-100 rounded-full animate-spin shrink-0" />
+                {loadingMessage && <span className="text-zinc-500 text-[13px] truncate">{loadingMessage}</span>}
               </>
             ) : (
               <>

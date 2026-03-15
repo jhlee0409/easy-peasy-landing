@@ -20,6 +20,7 @@ export default function PromptResult({
   tips,
 }: PromptResultProps) {
   const hasAnyPrompt = stitchPrompt || studioPrompt;
+  const hasBoth = stitchPrompt && studioPrompt;
   const activePrompt = activeTab === 'stitch' ? stitchPrompt : studioPrompt;
 
   return (
@@ -50,10 +51,10 @@ export default function PromptResult({
         </div>
       ) : (
         <>
-          {/* 탭 전환 */}
-          <div className="flex items-center border-b border-zinc-800 px-5 h-11 shrink-0">
-            <div className="flex gap-1.5">
-              {stitchPrompt && (
+          {/* 탭 전환 — 둘 다 있을 때만 표시 */}
+          {hasBoth && (
+            <div className="flex items-center border-b border-zinc-800 px-5 h-11 shrink-0">
+              <div className="flex gap-1.5">
                 <button
                   onClick={() => onTabChange('stitch')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors ${
@@ -65,8 +66,6 @@ export default function PromptResult({
                   <Sparkles className="w-3.5 h-3.5" />
                   Stitch
                 </button>
-              )}
-              {studioPrompt && (
                 <button
                   onClick={() => onTabChange('studio')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors ${
@@ -78,12 +77,16 @@ export default function PromptResult({
                   <Code2 className="w-3.5 h-3.5" />
                   Studio
                 </button>
-              )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* 프롬프트 내용 */}
           <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 bg-zinc-800/60 border border-zinc-700/50 rounded px-2 py-0.5 mb-3">
+              <svg className="w-3 h-3" viewBox="0 0 16 16" fill="none"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8zm9-3a1 1 0 11-2 0 1 1 0 012 0zM6.75 7.75a.75.75 0 000 1.5h.5v2h-.5a.75.75 0 000 1.5h2.5a.75.75 0 000-1.5H9v-2.75a.75.75 0 00-.75-.75h-1.5z" fill="currentColor"/></svg>
+              AI(Google Gemini)에 의해 생성된 결과물입니다
+            </div>
             <pre className="text-[14px] font-mono text-zinc-300 leading-relaxed whitespace-pre-wrap">
               {activePrompt}
             </pre>
